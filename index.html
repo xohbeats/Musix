@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Lyric Video Builder</title>
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --panel: #141421;
+      --panel2: #10101a;
+      --text: #eaeaf2;
+      --muted: #a7a7c2;
+      --accent: #7c5cff;
+      --danger: #ff4d6d;
+      --ok: #3ddc97;
+      --shadow: 0 12px 40px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(124,92,255,.18), transparent 55%),
+                  radial-gradient(1000px 900px at 90% 20%, rgba(61,220,151,.12), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+    }
+    header {
+      padding: 18px 22px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      position: sticky; top: 0; backdrop-filter: blur(10px);
+      background: rgba(11,11,16,.6);
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 16px; letter-spacing: .5px; }
+    header .pill {
+      font-size: 12px; color: var(--muted);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(255,255,255,.04);
+    }
+    main {
+      padding: 18px 22px 28px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card h2 {
+      margin: 0; padding: 14px 14px 10px;
+      font-size: 13px; letter-spacing: .6px; text-transform: uppercase;
+      color: rgba(255,255,255,.9);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+    }
+    .content { padding: 14px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    input[type="file"], input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(10,10,18,.65);
+      color: var(--text);
+      padding: 10px 12px;
+      outline: none;
+    }
+    textarea { min-height: 240px; resize: vertical; line-height: 1.4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .btnbar { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      color: #fff;
+      background: rgba(124,92,255,.85);
+    }
+    button.secondary { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid rgba(255,255,255,.10); }
+    button.danger { background: rgba(255,77,109,.9); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .status {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .tag {
+      font-size: 11px; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.85);
+    }
+    .tag.ok { border-color: rgba(61,220,151,.35); background: rgba(61,220,151,.10); }
+    .tag.bad { border-color: rgba(255,77,109,.35); background: rgba(255,77,109,.10); }
+
+    /* Preview */
+    .previewWrap {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 540px;
+    }
+    .previewTop {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+    }
+    .previewTop .small { font-size: 12px; color: var(--muted); }
+    .canvasBox {
+      position: relative;
+      background: #050509;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-height: 640px;
+      margin: 14px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .canvasBox canvas, .canvasBox video, .canvasBox img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    .previewBottom {
+      display: flex; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+    }
+    .link { color: rgba(124,92,255,.95); text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Lyric Video Builder</h1>
+  <div class="pill">Frontend: Upload + Style + Preview + Generate MP4 (calls backend)</div>
+</header>
+
+<main>
+  <!-- Left controls -->
+  <section class="card">
+    <h2>Inputs</h2>
+    <div class="content">
+      <div class="row">
+        <div>
+          <label>Audio (mp3/wav)</label>
+          <input id="audioFile" type="file" accept="audio/mpeg,audio/wav,audio/mp3,audio/*"/>
+        </div>
+        <div>
+          <label>Background (image/video)</label>
+          <input id="bgFile" type="file" accept="image/*,video/*"/>
+        </div>
+      </div>
+
+      <div style="height: 12px"></div>
+
+      <label>Lyrics w/ timestamps (format: <span class="mono">mm:ss.xx|line</span>)</label>
+      <textarea id="lyricsInput" placeholder="00:00.00|(Intro)
+00:12.50|First line of the song
+00:18.10|Second line..."></textarea>
+
+      <div class="btnbar" style="margin-top: 10px;">
+        <button class="secondary" id="autoSplitBtn">Auto-split (lines)</button>
+        <button class="secondary" id="evenTimestampsBtn">Even timestamps</button>
+        <button class="secondary" id="validateBtn">Validate</button>
+        <button class="danger" id="clearBtn">Clear</button>
+      </div>
+      <div class="hint">
+        Auto timing here is “quick & dirty.” For real timing we’ll add backend alignment later.
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Style & Export</h2>
+    <div class="content">
+      <div class="row">
+        <div>
+          <label>Resolution</label>
+          <select id="resolution">
+            <option value="1280x720">720p (1280×720)</option>
+            <option value="1920x1080" selected>1080p (1920×1080)</option>
+          </select>
+        </div>
+        <div>
+          <label>FPS</label>
+          <select id="fps">
+            <option>24</option>
+            <option selected>30</option>
+            <option>60</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="height: 12px"></div>
+
+      <div class="row">
+        <div>
+          <label>Font family</label>
+          <select id="fontFamily">
+            <option value="Inter, system-ui, sans-serif" selected>Inter/System</option>
+            <option value="Arial, sans-serif">Arial</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="Impact, sans-serif">Impact</option>
+            <option value="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Monospace</option>
+          </select>
+        </div>
+        <div>
+          <label>Font weight</label>
+          <select id="fontWeight">
+            <option>400</option>
+            <option selected>600</option>
+            <option>700</option>
+            <option>800</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="height: 12px"></div>
+
+      <div class="row3">
+        <div>
+          <label>Font size</label>
+          <input id="fontSize" type="number" min="16" max="140" value="64"/>
+        </div>
+        <div>
+          <label>Text color</label>
+          <input id="textColor" type="text" value="#ffffff" />
+        </div>
+        <div>
+          <label>Outline</label>
+          <input id="strokeColor" type="text" value="rgba(0,0,0,0.75)" />
+        </div>
+      </div>
+
+      <div style="height: 12px"></div>
+
+      <div class="row3">
+        <div>
+          <label>Outline px</label>
+          <input id="strokeWidth" type="number" min="0" max="20" value="6"/>
+        </div>
+        <div>
+          <label>Shadow</label>
+          <input id="shadow" type="text" value="rgba(0,0,0,0.45)" />
+        </div>
+        <div>
+          <label>Position</label>
+          <select id="position">
+            <option value="bottom" selected>Bottom</option>
+            <option value="center">Center</option>
+            <option value="top">Top</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="height: 12px"></div>
+
+      <div class="row">
+        <div>
+          <label>Animation</label>
+          <select id="animation">
+            <option value="pop" selected>Pop</option>
+            <option value="fade">Fade</option>
+            <option value="slide">Slide Up</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div>
+          <label>Safe margin</label>
+          <input id="margin" type="number" min="0" max="200" value="80"/>
+        </div>
+      </div>
+
+      <div style="height: 14px"></div>
+
+      <div class="status" id="jobStatus">
+        <div>
+          <div class="mono" id="jobLine">No render job yet.</div>
+          <div class="hint" id="jobHint">Upload audio + add lyrics, then Generate MP4.</div>
+        </div>
+        <span class="tag" id="jobTag">idle</span>
+      </div>
+
+      <div class="btnbar" style="margin-top: 12px;">
+        <button id="generateBtn" disabled>Generate MP4</button>
+        <button class="secondary" id="downloadBtn" disabled>Download</button>
+      </div>
+
+      <div class="hint">
+        Generate MP4 will call backend endpoints (we’ll build next): <span class="mono">POST /api/jobs</span>, <span class="mono">GET /api/jobs/:id</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Preview -->
+  <section class="card" style="grid-column: 1 / -1;">
+    <h2>Preview</h2>
+    <div class="previewWrap">
+      <div class="previewTop">
+        <div>
+          <div class="mono" id="nowLine">—</div>
+          <div class="small">Preview syncs to audio time</div>
+        </div>
+        <div class="btnbar">
+          <button class="secondary" id="playBtn" disabled>Play</button>
+          <button class="secondary" id="pauseBtn" disabled>Pause</button>
+          <button class="secondary" id="rewindBtn" disabled>Rewind</button>
+        </div>
+      </div>
+
+      <div class="canvasBox">
+        <img id="bgImg" alt="" style="display:none;">
+        <video id="bgVid" muted loop playsinline style="display:none;"></video>
+        <canvas id="canvas"></canvas>
+      </div>
+
+      <div class="previewBottom">
+        <audio id="audio" controls style="width: 100%;"></audio>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  const audioFile = $("audioFile");
+  const bgFile = $("bgFile");
+  const lyricsInput = $("lyricsInput");
+  const autoSplitBtn = $("autoSplitBtn");
+  const evenTimestampsBtn = $("evenTimestampsBtn");
+  const validateBtn = $("validateBtn");
+  const clearBtn = $("clearBtn");
+
+  const resolution = $("resolution");
+  const fps = $("fps");
+  const fontFamily = $("fontFamily");
+  const fontWeight = $("fontWeight");
+  const fontSize = $("fontSize");
+  const textColor = $("textColor");
+  const strokeColor = $("strokeColor");
+  const strokeWidth = $("strokeWidth");
+  const shadow = $("shadow");
+  const position = $("position");
+  const animation = $("animation");
+  const margin = $("margin");
+
+  const generateBtn = $("generateBtn");
+  const downloadBtn = $("downloadBtn");
+
+  const jobStatus = $("jobStatus");
+  const jobLine = $("jobLine");
+  const jobHint = $("jobHint");
+  const jobTag = $("jobTag");
+
+  const audio = $("audio");
+  const bgImg = $("bgImg");
+  const bgVid = $("bgVid");
+  const canvas = $("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const playBtn = $("playBtn");
+  const pauseBtn = $("pauseBtn");
+  const rewindBtn = $("rewindBtn");
+
+  const nowLine = $("nowLine");
+
+  let parsed = []; // [{t: seconds, text}]
+  let rafId = null;
+  let currentText = "";
+  let lastIndex = -1;
+
+  let currentJobId = null;
+  let downloadUrl = null;
+
+  function setTag(state) {
+    jobTag.textContent = state;
+    jobTag.classList.remove("ok","bad");
+    if (state === "done") jobTag.classList.add("ok");
+    if (state === "failed") jobTag.classList.add("bad");
+  }
+
+  function parseTimestamp(ts) {
+    // mm:ss.xx or m:ss or mm:ss
+    const m = ts.trim().match(/^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/);
+    if (!m) return null;
+    const minutes = parseInt(m[1], 10);
+    const seconds = parseInt(m[2], 10);
+    const frac = m[3] ? parseInt(m[3].padEnd(3, "0"), 10) / 1000 : 0;
+    return minutes * 60 + seconds + frac;
+  }
+
+  function parseLyrics(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const out = [];
+    for (const line of lines) {
+      const parts = line.split("|");
+      if (parts.length < 2) continue;
+      const t = parseTimestamp(parts[0]);
+      if (t == null) continue;
+      const lyric = parts.slice(1).join("|").trim();
+      out.push({ t, text: lyric });
+    }
+    out.sort((a,b) => a.t - b.t);
+    return out;
+  }
+
+  function validateLyrics() {
+    const p = parseLyrics(lyricsInput.value);
+    parsed = p;
+    const ok = p.length > 0;
+    if (!ok) {
+      jobLine.textContent = "Lyrics invalid or empty.";
+      jobHint.textContent = "Use: mm:ss.xx|line (example: 00:12.50|Hello).";
+      setTag("invalid");
+      return false;
+    }
+    jobLine.textContent = `Lyrics OK: ${p.length} lines parsed.`;
+    jobHint.textContent = "Preview is ready. You can Generate MP4 once audio is set.";
+    setTag("ready");
+    return true;
+  }
+
+  function ensureCanvasSize() {
+    const [w,h] = resolution.value.split("x").map(n => parseInt(n,10));
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  function getActiveLineIndex(time) {
+    if (!parsed.length) return -1;
+    // find last line with t <= time
+    let lo = 0, hi = parsed.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (parsed[mid].t <= time) { ans = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  function drawFrame(time) {
+    ensureCanvasSize();
+    const w = canvas.width, h = canvas.height;
+
+    // draw background (image/video already behind canvas visually; for "true render" backend will handle)
+    // Here we just draw a subtle dark overlay for readability
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(0,0,w,h);
+
+    const idx = getActiveLineIndex(time);
+    const nextIdx = Math.min(idx + 1, parsed.length - 1);
+
+    const text = idx >= 0 ? parsed[idx].text : "";
+    if (text !== currentText) {
+      currentText = text;
+      nowLine.textContent = text ? text : "—";
+    }
+
+    // animation progress since line start (clamped)
+    let p = 1;
+    if (idx >= 0) {
+      const start = parsed[idx].t;
+      const end = (nextIdx !== idx) ? parsed[nextIdx].t : (start + 2.0);
+      const dur = Math.max(0.001, Math.min(1.2, end - start));
+      p = Math.min(1, Math.max(0, (time - start) / dur));
+    }
+
+    const yMargin = parseInt(margin.value, 10);
+    let y = h - yMargin;
+    if (position.value === "center") y = Math.floor(h * 0.55);
+    if (position.value === "top") y = yMargin;
+
+    const baseSize = parseInt(fontSize.value, 10);
+    const weight = fontWeight.value;
+    const family = fontFamily.value;
+
+    let alpha = 1, yOffset = 0, scale = 1;
+    const anim = animation.value;
+    if (anim === "fade") {
+      alpha = Math.min(1, p * 2.2);
+    } else if (anim === "slide") {
+      alpha = Math.min(1, p * 2.2);
+      yOffset = (1 - Math.min(1, p * 1.5)) * 30;
+    } else if (anim === "pop") {
+      alpha = Math.min(1, p * 3);
+      const bump = Math.sin(Math.min(1, p) * Math.PI) * 0.08;
+      scale = 1 + bump;
+    }
+
+    // text draw
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(w/2, y - yOffset);
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `${weight} ${baseSize}px ${family}`;
+    ctx.lineJoin = "round";
+
+    // shadow
+    ctx.shadowColor = shadow.value;
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 8;
+
+    // stroke
+    const sw = parseInt(strokeWidth.value, 10);
+    if (sw > 0 && currentText) {
+      ctx.lineWidth = sw;
+      ctx.strokeStyle = strokeColor.value;
+      ctx.strokeText(currentText, 0, 0);
+    }
+
+    // fill
+    ctx.fillStyle = textColor.value;
+    ctx.fillText(currentText, 0, 0);
+
+    ctx.restore();
+
+    // small time debug (optional)
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.font = `500 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    ctx.fillText(`t=${time.toFixed(2)}s`, 16, 26);
+    ctx.restore();
+  }
+
+  function loop() {
+    drawFrame(audio.currentTime || 0);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startLoop() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (!rafId) return;
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  function setAudioFromFile(file) {
+    const url = URL.createObjectURL(file);
+    audio.src = url;
+    audio.load();
+    playBtn.disabled = false;
+    pauseBtn.disabled = false;
+    rewindBtn.disabled = false;
+  }
+
+  function setBackgroundFromFile(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    bgImg.style.display = "none";
+    bgVid.style.display = "none";
+    if (isImage) {
+      bgImg.src = url;
+      bgImg.style.display = "block";
+    } else if (isVideo) {
+      bgVid.src = url;
+      bgVid.style.display = "block";
+      bgVid.play().catch(()=>{ /* ignore autoplay restrictions */ });
+    }
+  }
+
+  function canGenerate() {
+    const hasAudio = !!audioFile.files?.[0];
+    const hasLyrics = validateLyrics(); // also updates parsed
+    return hasAudio && hasLyrics;
+  }
+
+  async function createJob() {
+    downloadUrl = null;
+    downloadBtn.disabled = true;
+
+    const ok = canGenerate();
+    if (!ok) {
+      setTag("invalid");
+      return;
+    }
+
+    // Build payload
+    const payload = new FormData();
+    payload.append("audio", audioFile.files[0]);
+    if (bgFile.files?.[0]) payload.append("background", bgFile.files[0]);
+
+    const settings = {
+      resolution: resolution.value,
+      fps: parseInt(fps.value, 10),
+      style: {
+        fontFamily: fontFamily.value,
+        fontWeight: parseInt(fontWeight.value, 10),
+        fontSize: parseInt(fontSize.value, 10),
+        textColor: textColor.value,
+        strokeColor: strokeColor.value,
+        strokeWidth: parseInt(strokeWidth.value, 10),
+        shadow: shadow.value,
+        position: position.value,
+        margin: parseInt(margin.value, 10),
+        animation: animation.value
+      },
+      lyrics: parsed
+    };
+
+    payload.append("settings", new Blob([JSON.stringify(settings)], { type: "application/json" }));
+
+    // Call backend (we’ll implement next)
+    jobLine.textContent = "Submitting render job…";
+    jobHint.textContent = "Backend will render MP4 and return a job id.";
+    setTag("submitting");
+    generateBtn.disabled = true;
+
+    try {
+      const res = await fetch("/api/jobs", { method: "POST", body: payload });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      currentJobId = data.jobId;
+      jobLine.textContent = `Job created: ${currentJobId}`;
+      jobHint.textContent = "Rendering… polling status.";
+      setTag("queued");
+      await pollJob();
+    } catch (err) {
+      console.error(err);
+      jobLine.textContent = "Failed to submit job.";
+      jobHint.textContent = "Backend not running yet (expected for now). Next step: build backend.";
+      setTag("failed");
+      generateBtn.disabled = false;
+    }
+  }
+
+  async function pollJob() {
+    if (!currentJobId) return;
+
+    const poll = async () => {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(currentJobId)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    };
+
+    let tries = 0;
+    const maxTries = 600; // up to ~10 min if 1s interval
+
+    while (tries < maxTries) {
+      tries++;
+      try {
+        const data = await poll();
+        const state = data.status;
+        setTag(state);
+
+        if (state === "queued" || state === "rendering") {
+          jobLine.textContent = `Job ${currentJobId}: ${state}`;
+          jobHint.textContent = data.progress ? `Progress: ${data.progress}` : "Rendering…";
+        } else if (state === "done") {
+          downloadUrl = data.downloadUrl;
+          jobLine.textContent = "Render complete ✅";
+          jobHint.innerHTML = downloadUrl ? `Download ready: <a class="link" href="${downloadUrl}" target="_blank" rel="noreferrer">open link</a>` : "Download ready.";
+          downloadBtn.disabled = !downloadUrl;
+          generateBtn.disabled = false;
+          return;
+        } else if (state === "failed") {
+          jobLine.textContent = "Render failed ❌";
+          jobHint.textContent = data.error || "Unknown error.";
+          generateBtn.disabled = false;
+          return;
+        }
+      } catch (e) {
+        // If backend is down or temporary error, just show it and stop
+        console.error(e);
+        jobLine.textContent = "Polling failed.";
+        jobHint.textContent = "Backend not responding (expected until we build it).";
+        setTag("failed");
+        generateBtn.disabled = false;
+        return;
+      }
+
+      await new Promise(r => setTimeout(r, 1000));
+    }
+
+    jobLine.textContent = "Timed out waiting for render.";
+    jobHint.textContent = "Try again or check backend logs.";
+    setTag("failed");
+    generateBtn.disabled = false;
+  }
+
+  // Helpers
+  function autoSplitLines() {
+    // If user pasted plain lyrics, convert into timestamped lines at 2s intervals
+    const raw = lyricsInput.value.trim();
+    if (!raw) return;
+
+    const already = raw.split(/\r?\n/).some(l => l.includes("|") && parseTimestamp(l.split("|")[0]) != null);
+    if (already) return;
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const start = 0;
+    const step = 2.0;
+    const out = lines.map((line, i) => {
+      const t = start + i * step;
+      const mm = String(Math.floor(t / 60)).padStart(2,"0");
+      const ss = String(Math.floor(t % 60)).padStart(2,"0");
+      const xx = String(Math.floor((t - Math.floor(t)) * 100)).padStart(2,"0");
+      return `${mm}:${ss}.${xx}|${line}`;
+    });
+    lyricsInput.value = out.join("\n");
+  }
+
+  function evenTimestamps() {
+    // Spread timestamps evenly across audio duration (if loaded), else assume 60s
+    const lines = lyricsInput.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+
+    const plainLines = lines.map(l => {
+      const parts = l.split("|");
+      if (parts.length >= 2) return parts.slice(1).join("|").trim();
+      return l;
+    }).filter(Boolean);
+
+    const dur = Number.isFinite(audio.duration) ? audio.duration : 60;
+    const step = dur / Math.max(plainLines.length, 1);
+
+    const out = plainLines.map((line, i) => {
+      const t = i * step;
+      const mm = String(Math.floor(t / 60)).padStart(2,"0");
+      const ss = String(Math.floor(t % 60)).padStart(2,"0");
+      const xx = String(Math.floor((t - Math.floor(t)) * 100)).padStart(2,"0");
+      return `${mm}:${ss}.${xx}|${line}`;
+    });
+
+    lyricsInput.value = out.join("\n");
+  }
+
+  function updateGenerateEnabled() {
+    const hasAudio = !!audioFile.files?.[0];
+    const hasLyrics = parseLyrics(lyricsInput.value).length > 0;
+    generateBtn.disabled = !(hasAudio && hasLyrics);
+  }
+
+  // Wire events
+  audioFile.addEventListener("change", () => {
+    const f = audioFile.files?.[0];
+    if (!f) return;
+    setAudioFromFile(f);
+    updateGenerateEnabled();
+    startLoop();
+  });
+
+  bgFile.addEventListener("change", () => {
+    const f = bgFile.files?.[0];
+    setBackgroundFromFile(f);
+  });
+
+  lyricsInput.addEventListener("input", () => {
+    updateGenerateEnabled();
+  });
+
+  validateBtn.addEventListener("click", () => {
+    validateLyrics();
+    updateGenerateEnabled();
+  });
+
+  autoSplitBtn.addEventListener("click", () => {
+    autoSplitLines();
+    validateLyrics();
+    updateGenerateEnabled();
+  });
+
+  evenTimestampsBtn.addEventListener("click", () => {
+    evenTimestamps();
+    validateLyrics();
+    updateGenerateEnabled();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    lyricsInput.value = "";
+    parsed = [];
+    updateGenerateEnabled();
+    nowLine.textContent = "—";
+    jobLine.textContent = "No render job yet.";
+    jobHint.textContent = "Upload audio + add lyrics, then Generate MP4.";
+    setTag("idle");
+  });
+
+  playBtn.addEventListener("click", async () => {
+    try { await audio.play(); startLoop(); } catch {}
+  });
+  pauseBtn.addEventListener("click", () => audio.pause());
+  rewindBtn.addEventListener("click", () => { audio.currentTime = 0; });
+
+  // Re-render on style changes
+  [resolution, fps, fontFamily, fontWeight, fontSize, textColor, strokeColor, strokeWidth, shadow, position, animation, margin]
+    .forEach(el => el.addEventListener("input", () => drawFrame(audio.currentTime || 0)));
+
+  generateBtn.addEventListener("click", createJob);
+
+  downloadBtn.addEventListener("click", () => {
+    if (!downloadUrl) return;
+    window.open(downloadUrl, "_blank", "noopener,noreferrer");
+  });
+
+  // Keep parsed lyrics fresh
+  audio.addEventListener("timeupdate", () => {
+    if (!parsed.length) parsed = parseLyrics(lyricsInput.value);
+    const idx = getActiveLineIndex(audio.currentTime || 0);
+    if (idx !== lastIndex) lastIndex = idx;
+  });
+
+  // Start loop for idle preview as well
+  startLoop();
+  updateGenerateEnabled();
+})();
+</script>
+</body>
+</html>
